@@ -227,6 +227,22 @@ export const MIN_SCREEN_WIDTH = 320;
 export const MIN_SCREEN_HEIGHT = 200;
 export const MAX_SCREEN_DIMENSION = 16_384;
 
+/**
+ * AdsPower and similar exports write the screen size in several ways
+ * ("1920_1080", "1920 x 1080", "1920,1080") or as a word ("Default", "Real",
+ * "Auto", "Custom") meaning "no fixed size". Words mean unspecified, so the
+ * profile gets a generated size; anything with digits is normalised to
+ * WIDTHxHEIGHT and then still validated strictly.
+ */
+export function normalizeImportedResolution(value: string): string {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  if (!/\d/.test(raw)) return "";
+  const pair = raw.match(/^(\d+)\s*[^\d\s]?\s*(\d+)$/);
+  if (pair && /^\d+\s*[*xX×_,;:|/-]\s*\d+$|^\d+\s+\d+$/.test(raw)) return `${pair[1]}x${pair[2]}`;
+  return raw;
+}
+
 export function parseStrictResolution(value: unknown): { width: number; height: number } {
   const raw = String(value ?? "").trim();
   const match = raw.match(/^(\d+)\s*[*x×]\s*(\d+)$/i);
@@ -455,7 +471,7 @@ export function recordToProfile(
       validationErrors.push("invalid session: expected cookies and supported origin storage JSON");
     }
   }
-  const rawResolution = rec.resolution ?? "";
+  const rawResolution = normalizeImportedResolution(rec.resolution ?? "");
   let { width, height } = parseResolution(rawResolution);
   if (Object.hasOwn(rec, "resolution") && rawResolution.trim()) {
     try {
