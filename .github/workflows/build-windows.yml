@@ -14,17 +14,6 @@ jobs:
         with:
           bun-version: 1.2.21
       - uses: dtolnay/rust-toolchain@stable
-      - name: Download and verify Firefox engine
-        shell: pwsh
-        run: |
-          $base = 'https://github.com/aliasmode/aliasmode-firefox/releases/download/aliasmode-runtime-159.0-beta.43-r1'
-          $zip = "$env:RUNNER_TEMP\aliasmode-159.0-beta.43-win.x86_64.zip"
-          Invoke-WebRequest "$base/aliasmode-159.0-beta.43-win.x86_64.zip" -OutFile $zip
-          $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-          if ($h -ne 'ef1558f2ed83c635a0813c648b0910a83936b7e082001402cb65e0631c3d3543') { throw "hash mismatch $h" }
-          "ALIASMODE_FIREFOX_ARCHIVE=$zip" >> $env:GITHUB_ENV
-          "ALIASMODE_FIREFOX_ARCHIVE_SHA256=$h" >> $env:GITHUB_ENV
-          "ALIASMODE_FIREFOX_EXECUTABLE_SHA256=4fcd6bb7af22c8a4a236f6858737c68b4b5a35aaba2735b7fdcf3a4b920bc27d" >> $env:GITHUB_ENV
       - run: bun install --frozen-lockfile
       - name: Build installer (retry, then fallback target)
         shell: pwsh

@@ -137,6 +137,15 @@ async function installFirefoxRuntime(
   };
 }
 
+/** Lumo ships no Firefox engine (about 420 MB). The app still expects the file, so a tiny stand-in with its own hash is packaged. */
+function installFirefoxStub(resourceRoot: string): PreparedFirefoxMetadata {
+  mkdirSync(resourceRoot, { recursive: true });
+  const bytes = Buffer.from("Lumo does not include the Firefox engine in this build.\n", "utf8");
+  writeFileSync(join(resourceRoot, ALIASMODE_FIREFOX_EXECUTABLE_NAME), bytes);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  return { executable: ALIASMODE_FIREFOX_EXECUTABLE_NAME, sha256: digest, version: ALIASMODE_FIREFOX_VERSION, archiveSha256: digest };
+}
+
 export const WINDOWS_SIDECAR_TARGET = process.env.LUMO_SIDECAR_TARGET || "bun-windows-x64-baseline";
 
 /** Bundler flags of the compiled sidecar; a test bundles with them to catch startup hangs. */
@@ -264,12 +273,14 @@ export async function prepareWindowsBundle(
   await (options.compileSidecar ?? ((output) => compileSidecar(cwd, output)))(sidecar);
   if (!statSync(sidecar).isFile()) throw new Error("sidecar compiler did not create the expected Windows executable");
 
-  const firefox = await installFirefoxRuntime(
-    options.firefoxArchive ?? configuredFirefoxArchive(),
-    staging,
-    firefoxRoot,
-    options.hashFile ?? sha256File,
-  );
+  const firefox = options.firefoxArchive || process.env.ALIASMODE_FIREFOX_ARCHIVE
+    ? await installFirefoxRuntime(
+      options.firefoxArchive ?? configuredFirefoxArchive(),
+      staging,
+      firefoxRoot,
+      options.hashFile ?? sha256File,
+    )
+    : installFirefoxStub(firefoxRoot);
 
   if (options.installNode) {
     await options.installNode(playwrightRoot);
