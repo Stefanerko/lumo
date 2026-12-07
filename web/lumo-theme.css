@@ -1,0 +1,126 @@
+/* Lumo theme: loaded after styles.css, so it only re-skins variables and adds polish. */
+
+:root {
+  --bg: #f5f4ef;
+  --surface: #ffffff;
+  --surface-sunken: #faf9f5;
+  --surface-hover: #f2f0e8;
+  --surface-active: #ebe8dc;
+  --ink: #17160f;
+  --ink-soft: #3f3d33;
+  --muted: #77746a;
+  --faint: #a8a497;
+  --line: #e7e4d8;
+  --line-soft: #f0eee4;
+  --line-strong: #d3cfbf;
+
+  --accent: #8a6a00;
+  --accent-hover: #6e5400;
+  --accent-press: #594400;
+  --accent-soft: #fff7d1;
+  --accent-soft-hover: #ffefa8;
+  --accent-line: #f0dc7a;
+  --accent-ink: #6e5400;
+  --accent-fill: #ffd60a;
+  --accent-fill-hover: #ffe14d;
+  --accent-fill-press: #e6bf00;
+  --on-fill: #141100;
+  --on-accent: #141100;
+  --glow: 0 4px 16px rgba(255, 214, 10, .35);
+  --glow-strong: 0 6px 22px rgba(255, 214, 10, .5);
+
+  --r-xs: 7px;
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+}
+
+:root[data-theme="dark"] {
+  --bg: #09090b;
+  --surface: #131316;
+  --surface-sunken: #0e0e11;
+  --surface-hover: #1b1b20;
+  --surface-active: #25252c;
+  --ink: #fafafa;
+  --ink-soft: #d4d4d8;
+  --muted: #a1a1aa;
+  --faint: #71717a;
+  --line: #26262c;
+  --line-soft: #1e1e23;
+  --line-strong: #3a3a43;
+
+  --accent: #ffd60a;
+  --accent-hover: #ffe24d;
+  --accent-press: #e6bf00;
+  --accent-soft: #231e06;
+  --accent-soft-hover: #2e2709;
+  --accent-line: #5c4c0d;
+  --accent-ink: #ffe680;
+  --accent-fill: #ffd60a;
+  --accent-fill-hover: #ffe14d;
+  --accent-fill-press: #e6bf00;
+  --on-fill: #141100;
+  --on-accent: #141100;
+  --glow: 0 4px 18px rgba(255, 214, 10, .22);
+  --glow-strong: 0 6px 24px rgba(255, 214, 10, .38);
+  --ring: 0 0 0 3px rgba(255, 214, 10, .3);
+
+  --ctl: linear-gradient(180deg, #1f1f25, #1a1a1f);
+  --ctl-hover: linear-gradient(180deg, #26262d, #1f1f25);
+  --ctl-border: #2c2c34;
+  --raised: #25252c;
+}
+
+body {
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgba(255, 214, 10, .07), transparent 60%),
+    var(--bg);
+  letter-spacing: -0.005em;
+}
+
+/* Sidebar */
+.sidebar { backdrop-filter: blur(14px); }
+.navitem { border-radius: var(--r-md); transition: background .15s, color .15s, transform .15s; }
+.navitem:hover { background: var(--surface-hover); }
+.navitem.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: inset 3px 0 0 var(--accent-fill);
+}
+
+/* Cards, tables, popovers */
+.settings-card, .onboarding-card, .popover, .modal, .card { border-radius: var(--r-xl); }
+.onboarding-card { box-shadow: var(--sh-modal); border: 1px solid var(--line); }
+table tbody tr { transition: background .12s; }
+table tbody tr:hover { background: var(--surface-hover); }
+
+/* Buttons */
+.btn { border-radius: var(--r-md); transition: transform .12s, box-shadow .15s, background .15s; }
+.btn:active { transform: translateY(1px); }
+.btn.primary, .mode-primary {
+  background: var(--accent-fill);
+  color: var(--on-fill);
+  font-weight: 650;
+  border-color: transparent;
+  box-shadow: var(--glow);
+}
+.btn.primary:hover, .mode-primary:hover { background: var(--accent-fill-hover); box-shadow: var(--glow-strong); }
+
+/* Inputs */
+input, select, textarea { border-radius: var(--r-md); }
+
+/* Brand */
+.onboarding-brand { font-weight: 750; letter-spacing: -0.02em; }
+.alias-loop { border-radius: 30%; }
+.footer-mark {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  background: linear-gradient(90deg, #ffd60a, #ff9e3d);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Remove leftover upstream promos if any survive */
+.support-nav, .outreach-offer, .projectlinks, .watermark, .proxy-referral-tag, .navbuy { display: none !important; }
