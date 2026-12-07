@@ -537,6 +537,11 @@ export class ProfileStore {
     return this.db.query<any, []>(`SELECT * FROM profiles WHERE trashed_at = 0 ORDER BY id`).all().map(rowToProfile);
   }
 
+  /** Move a profile from AliasMode Chromium to the CloakBrowser engine. This is the one allowed runtime change. */
+  switchToCloakBrowser(id: string): void {
+    this.db.query("UPDATE profiles SET chromium_runtime = '', identity_json = '' WHERE id = ?").run(id);
+  }
+
   /** What a Cloud roster row shows from the local copy, read in one query without parsing whole profiles. */
   listRosterFields(): Map<string, Pick<Profile, "engine" | "chromiumRuntime" | "proxy" | "proxyError">> {
     const rows = this.db.query<any, []>(

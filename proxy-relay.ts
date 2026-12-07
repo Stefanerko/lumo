@@ -15,12 +15,13 @@
  */
 
 import net from "node:net";
+import tls from "node:tls";
 import { openSocks5Tunnel } from "./geoip.ts";
 import type { ProxySpec } from "./types.ts";
 
 export interface UpstreamProxy {
   /** Omitted for backward-compatible HTTP relay callers. */
-  type?: "http" | "socks5";
+  type?: "http" | "https" | "socks5";
   host: string;
   port: number;
   user: string;
@@ -43,6 +44,12 @@ export interface RelayOptions {
 const MAX_HEAD = 64 * 1024; // cap a request/response head so a never-terminating head can't grow unbounded
 
 type TrackSocket = (socket: net.Socket) => net.Socket;
+
+/** Open the connection to the upstream proxy; an "https" proxy is reached over TLS. */
+function connectUpstream(up: UpstreamProxy): net.Socket {
+  if (up.type === "https") return tls.connect({ host: up.host, port: up.port, servername: net.isIP(up.host) ? undefined : up.host });
+  return net.connect({ host: up.host, port: up.port });
+}
 
 /** Start a loopback relay that forwards to `up`, injecting its credentials. Resolves once listening. */
 export function startProxyRelay(up: UpstreamProxy, opts: RelayOptions = {}): Promise<ProxyRelay> {
@@ -123,7 +130,7 @@ function connectTunnel(
     void connectSocksTunnel(client, up, target, rest, log, track);
     return;
   }
-  const upSock = track(net.connect({ host: up.host, port: up.port }));
+  const upSock = track(connectUpstream(up));
   upSock.on("error", (e) => { log(`upstream CONNECT error for ${target}: ${e.message}`); client.destroy(); });
   client.on("error", () => upSock.destroy());
   // In particular, cover a browser abandoning CONNECT before the upstream has
@@ -262,7 +269,7 @@ function plainHttp(
     "",
   ].join("\r\n");
 
-  const upSock = track(net.connect({ host: up.host, port: up.port }));
+  const upSock = track(connectUpstream(up));
   upSock.on("error", (e) => { log(`upstream HTTP error: ${e.message}`); client.destroy(); });
   client.on("error", () => upSock.destroy());
   client.once("close", () => upSock.destroy());

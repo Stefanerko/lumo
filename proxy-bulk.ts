@@ -133,7 +133,7 @@ export async function checkProfileProxies(
     const key = proxyIdentityKey(profile.proxy);
     const group = unique.get(key);
     if (group) group.row.profiles.push(ref);
-    else unique.set(key, { proxy: profile.proxy, row: { ...base, status: profile.proxy.type === "https" ? "unsupported" : "unavailable" } });
+    else unique.set(key, { proxy: profile.proxy, row: { ...base, status: "unavailable" } });
   }
   send({ type: "summary", selectedProfiles: profiles.length, uniqueProxies: unique.size, duplicatesSkipped: profiles.length - excluded.length - unique.size });
   for (const row of excluded) send({ type: "check", row });

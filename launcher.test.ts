@@ -6129,7 +6129,7 @@ test("a Linux computer that blocks the Chrome sandbox gets a public preflight er
   store.close();
 });
 
-test("Chromium 155 refuses a macOS profile on Windows with a clear reason instead of crashing", async () => {
+test("a macOS profile on Windows moves to CloakBrowser instead of crashing Chromium 155", async () => {
   const store = new ProfileStore(":memory:");
   const profile = { ...buildNewProfile({ chromiumRuntime: "aliasmode" }, () => false), platformOs: "macos" as const };
   store.upsertProfile(profile);
@@ -6139,11 +6139,12 @@ test("Chromium 155 refuses a macOS profile on Windows with a clear reason instea
     hostPlatform: "win32",
     hostArch: "x64",
     ensureAliasmodeChromium: async () => "/unused",
+    ensureDownloadedCloakBrowser: async () => { throw new Error("stop before download"); },
     spawn: () => { throw new Error("must not spawn"); },
   });
-  const error = await launcher.start(profile.id).catch((failure) => failure);
-  expect(error).toEqual(new BrowserLaunchError("preflight", "chromium155_macos_on_windows"));
-  expect(error.guidance).toContain("macOS profile on Windows");
+  await launcher.start(profile.id).catch((failure) => failure);
+  // A macOS identity on Windows moves to the CloakBrowser engine instead of being refused.
+  expect(store.getProfile(profile.id)?.chromiumRuntime).toBeUndefined();
   store.close();
 });
 

@@ -216,3 +216,8 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 
 .btn.danger-fill { background: var(--danger-fill, var(--danger)); color: #fff; border-color: transparent; }
 .btn.danger-fill:hover { background: var(--danger-fill-hover, var(--danger-hover)); }
 @keyframes lumo-fade { from { opacity: 0; } to { opacity: 1; } }
+.proxy-check-btn.working{color:#2ecc71}.proxy-check-btn.failed,.proxy-check-btn.unstable{color:#ff5d5d}.proxy-cell.ok{color:#2ecc71}
+.proxy-wrap{display:inline-flex;align-items:center;gap:6px}
+td.col-proxy{overflow:visible!important;min-width:250px;white-space:nowrap}.proxy-wrap{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.proxy-wrap .iconbtn{flex:none;width:28px;height:28px}
+.proxy-wrap .btn.proxy-check-btn{width:auto;height:26px;padding:0 10px;font-size:12px}
+.main:has(> .agent-launcher) [role=contentinfo], .main:has(> .agent-launcher) footer{padding-right:84px}

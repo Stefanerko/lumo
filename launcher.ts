@@ -273,10 +273,10 @@ const PREFLIGHT_GUIDANCE = {
   firefox_arguments: "Firefox profiles cannot use Chromium launch arguments.",
   firefox_fonts_download: "The fonts for this profile's operating system could not be downloaded. Check your internet connection, then open the profile again.",
   cloakbrowser_download: "CloakBrowser could not be downloaded. Check your internet connection, then open the profile again.",
-  chromium155_host: "AliasMode Chromium requires Windows x64, macOS, or Linux x64.",
-  chromium155_macos_on_windows: "AliasMode Chromium cannot open a macOS profile on Windows. Open it on a Mac, or set its operating system to Windows.",
+  chromium155_host: "Lumo Chromium requires Windows x64, macOS, or Linux x64.",
+  chromium155_macos_on_windows: "This profile is set to macOS, but this PC runs Windows, so it cannot open. Edit the profile, open Fingerprint settings, set Operating system to Windows and save. Then open it again.",
   chromium_sandbox: "This Linux computer blocks the Chrome sandbox. Run the AliasMode install command again. It asks for your password once to allow Chrome.",
-  chromium155_download: "AliasMode Chromium could not be downloaded. Check your internet connection, then open the profile again.",
+  chromium155_download: "Lumo Chromium could not be downloaded. Check your internet connection, then open the profile again.",
   stored_identity: "The saved browser launch does not match this profile's current identity. Close the existing browser, then reopen the profile.",
   profile_missing: "This profile is not on this computer. Refresh the profile list, then open it again.",
   profile_changed: "This profile's settings changed while it was opening. Open it again.",
@@ -1844,11 +1844,26 @@ export class Launcher {
    * `startsInFlight` — so an overlap can never spawn two browsers on the same
    * persistent user-data dir.
    */
+  /**
+   * Chromium 155/159 cannot present a macOS identity on Windows. Such a profile (for example one
+   * imported from AdsPower) moves to the CloakBrowser engine, which spoofs any desktop OS.
+   */
+  private moveMacProfileToCloakOnWindows(profileId: string): void {
+    if (this.hostPlatform !== "win32" || !this.enforceHostCompatibility) return;
+    const saved = this.store.getProfile(profileId);
+    if (!saved || saved.engine === "firefox" || !saved.chromiumRuntime) return;
+    if ((saved.platformOs || platformFromUA(saved.ua)) !== "macos") return;
+    if (this.store.getLaunch(profileId) || !this.downloadsCloakBrowser()) return;
+    this.store.switchToCloakBrowser(profileId);
+    this.log(`profile ${profileId}: macOS identity on Windows moved to the CloakBrowser engine`);
+  }
+
   async start(
     profileId: string,
     launchArgs: string[] = [],
     opts: LaunchStartOptions = {},
   ): Promise<LaunchStartResult> {
+    this.moveMacProfileToCloakOnWindows(profileId);
     const stopping = this.stopsInFlight.get(profileId);
     const inFlight = this.startsInFlight.get(profileId);
     const requestedHeadless = opts.headless ?? this.headless;
@@ -2264,7 +2279,7 @@ export class Launcher {
         try {
           relay = await startProxyRelay(
             {
-              type: p.type === "socks5" ? "socks5" : "http",
+              type: p.type === "socks5" ? "socks5" : p.type === "https" ? "https" : "http",
               host: p.host,
               port: Number(p.port),
               user: p.user,
@@ -2724,7 +2739,7 @@ export class Launcher {
       if (needsProxyRelay(profile)) {
         const proxy = profile.proxy!;
         const relay = await startProxyRelay({
-          type: proxy.type === "socks5" ? "socks5" : "http",
+          type: proxy.type === "socks5" ? "socks5" : proxy.type === "https" ? "https" : "http",
           host: proxy.host, port: Number(proxy.port), user: proxy.user, pass: proxy.pass,
         }, {});
         this.closeRelay(profileId);
@@ -3508,7 +3523,7 @@ export class Launcher {
     try {
       relay = await startProxyRelay(
         {
-          type: profile.proxy!.type === "socks5" ? "socks5" : "http",
+          type: profile.proxy!.type === "socks5" ? "socks5" : profile.proxy!.type === "https" ? "https" : "http",
           host: profile.proxy!.host,
           port: Number(profile.proxy!.port),
           user: profile.proxy!.user,

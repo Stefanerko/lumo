@@ -57,12 +57,11 @@ test("missing, invalid and unsupported proxies are not reported dead", async () 
   await checkProfileProxies([
     profile("missing", "one", { proxy: null }),
     profile("invalid", "one", { proxy: null, proxyError: "old invalid value" }),
-    profile("https", "one", { proxy: { ...proxy, type: "https" } }),
   ], (e) => events.push(e), () => false, {
     direct: async () => { throw new Error("not needed"); },
     check: async () => { throw new Error("must not check"); },
   });
-  expect(events.filter((e) => e.type === "check").map((e) => e.row.status)).toEqual(["missing", "invalid", "unsupported"]);
+  expect(events.filter((e) => e.type === "check").map((e) => e.row.status)).toEqual(["missing", "invalid"]);
 });
 
 test("lookup failures remain unknown and cancellation stops scheduling", async () => {

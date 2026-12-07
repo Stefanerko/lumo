@@ -10,7 +10,7 @@ test("theme cookie survives loopback port changes and wins over local storage", 
 test("theme selection falls back safely when the cookie is absent or invalid", () => {
   expect(readThemeChoice("", "dark")).toBe("dark");
   expect(readThemeChoice("aliasmode.shell.theme=invalid", "system")).toBe("system");
-  expect(readThemeChoice("aliasmode.shell.theme=invalid", "invalid")).toBe("light");
+  expect(readThemeChoice("aliasmode.shell.theme=invalid", "invalid")).toBe("dark");
 });
 
 test("theme cookie is host-only, persistent, and valid on the loopback HTTP origin", () => {

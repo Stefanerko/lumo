@@ -368,7 +368,7 @@ export function ProxiesPage({ groups, folders = [], onChanged, active, profilesW
           <Pager {...checkResults} onPage={setCheckPage} />
         </> : <div className="tools-empty"><span className="tools-empty-symbol" aria-hidden="true">↗</span><h3>{busy === "check" ? t("Checking selected folders…") : t("Ready when you are")}</h3><p>{t("Choose your folders above, then check which proxies are alive, dead, or need attention.")}</p></div>}
       </section>
-      <p className="tools-footnote">{t("Supports HTTP and SOCKS5. HTTPS checks are not supported. Unknown means a result could not be confirmed.")}</p>
+      <p className="tools-footnote">{t("Supports HTTP, HTTPS and SOCKS5. Unknown means a result could not be confirmed.")}</p>
     </> : <>
       <section className="tools-panel proxy-input-panel">
         <div className="tools-panel-head"><div><h3><span className="tools-step">2</span>{t("Add replacement proxies")}</h3><p>{t("Nothing changes until you review and apply the assignments.")}</p></div></div>

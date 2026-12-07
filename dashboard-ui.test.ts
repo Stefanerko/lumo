@@ -590,7 +590,7 @@ test("short sidebars keep folder space and let navigation scroll without clippin
 test("roster columns declare their own width and never collapse", () => {
   // One registry drives the header cells and the table's min-width, so a column
   // cannot be squeezed below a readable size.
-  expect(app).toContain('{ key: "name", label: "Name", sort: true, width: 220 }');
+  expect(app).toContain('{ key: "name", label: "Name", sort: true, width: 190 }');
   expect(app).toContain("const CHECKBOX_COLUMN_WIDTH = 44;");
   expect(app).toContain("const tableMinWidth = CHECKBOX_COLUMN_WIDTH + shownColumns.reduce((total, column) => total + column.width, 0);");
   expect(app).toContain('style={{ minWidth: tableMinWidth }}');
@@ -611,8 +611,8 @@ test("the roster keeps only the columns that matter and stays compact", () => {
   for (const key of ["health", "created", "opened"]) {
     expect(app).not.toContain(`key: "${key}"`);
   }
-  expect(app).toContain('{ key: "proxy", label: "Proxy", sort: true, width: 160 }');
-  expect(app).toContain('{ key: "action", label: "Action", sort: false, width: 230 }');
+  expect(app).toContain('{ key: "proxy", label: "Proxy", sort: true, width: 250 }');
+  expect(app).toContain('{ key: "action", label: "Action", sort: false, width: 220 }');
   expect(app).not.toContain("healthFilter");
 });
 

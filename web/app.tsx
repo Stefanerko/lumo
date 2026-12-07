@@ -193,14 +193,14 @@ const MAX_CUSTOM_NO = 12;
  * Only the checkbox column is fixed; everything else can be hidden.
  */
 const COLUMNS = [
-  { key: "no", label: "No.", sort: true, width: 96 },
-  { key: "name", label: "Name", sort: true, width: 220 },
-  { key: "group", label: "Group", sort: true, width: 120 },
-  { key: "platform", label: "Platform", sort: true, width: 128 },
-  { key: "tags", label: "Status", sort: false, width: 170 },
-  { key: "proxy", label: "Proxy", sort: true, width: 160 },
+  { key: "no", label: "No.", sort: true, width: 64 },
+  { key: "name", label: "Name", sort: true, width: 190 },
+  { key: "group", label: "Group", sort: true, width: 110 },
+  { key: "platform", label: "Platform", sort: true, width: 120 },
+  { key: "tags", label: "Status", sort: false, width: 130 },
+  { key: "proxy", label: "Proxy", sort: true, width: 250 },
   /* Every row action lives here, beside Open/Close — no hover reveal. */
-  { key: "action", label: "Action", sort: false, width: 230 },
+  { key: "action", label: "Action", sort: false, width: 220 },
 ] as const;
 
 /** Snapchat account states, stored as plain tags so they survive export/import and the agent can set them. */
@@ -243,7 +243,7 @@ const RAIL_MEDIA = "(max-width: 760px)";
 function readRailForced(): boolean {
   try { return window.matchMedia(RAIL_MEDIA).matches; } catch { return false; }
 }
-const HIDDEN_COLUMNS_KEY = "aliasmode.roster.hiddenColumns";
+const HIDDEN_COLUMNS_KEY = "lumo.roster.hiddenColumns.v2";
 const PAGE_SIZE_KEY = "aliasmode.roster.pageSize";
 
 /** Tags are off until an operator asks for them — most rosters do not use them. */
@@ -2811,10 +2811,6 @@ function App() {
   };
   const checkCreateProxy = async () => {
     const generation = ++createProxyCheckGeneration.current;
-    if (form.proxyType === "https") {
-      setCreateProxyCheck({ checking: false, result: null, error: "unavailable" });
-      return;
-    }
     setCreateProxyCheck({ checking: true, result: null, error: null });
     const proxy: ProxyCheckInput = {
       type: form.proxyType,
@@ -2960,17 +2956,31 @@ function App() {
     setEditErr(null);
     setEditMobile(null);
   };
+  const [rowProxy, setRowProxy] = useState<Record<string, { checking: boolean; status?: string; ip?: string; country?: string; error?: string }>>({});
+  const checkRowProxy = async (p: { id: string; name: string }) => {
+    setRowProxy((s) => ({ ...s, [p.id]: { checking: true } }));
+    try {
+      const full: EditProfile = await fetchProfileEdit(p.id);
+      if (!full.proxy?.trim()) throw new Error("no proxy");
+      const [host = "", port = "", user = "", ...passParts] = full.proxy.trim().replace(/^[a-z0-9]+:\/\//i, "").split(":");
+      const result = await checkProxy({ type: full.proxyType === "socks5" ? "socks5" : full.proxyType === "https" ? "https" : "http", host, port, user, pass: passParts.join(":") });
+      setRowProxy((s) => ({ ...s, [p.id]: { checking: false, status: result.status, ip: result.ip, country: result.country } }));
+      if (result.status === "working") toast(`${p.name}: proxy works${result.ip ? " (" + result.ip + ")" : ""}`, "success");
+      else toast(`${p.name}: proxy ${result.status}`, "error");
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      setRowProxy((s) => ({ ...s, [p.id]: { checking: false, status: "failed", error: msg } }));
+      toast(`${p.name}: proxy check failed (${msg})`, "error");
+    }
+  };
   const checkEditedProxy = async () => {
     const generation = ++editProxyCheckGeneration.current;
     const value = editForm.proxy ?? "";
-    if (editForm.proxyType === "https" || /^\s*https:\/\//i.test(value)) {
-      setEditProxyCheck({ checking: false, result: null, error: "unavailable" });
-      return;
-    }
     setEditProxyCheck({ checking: true, result: null, error: null });
     let proxy: ProxyCheckInput;
     try {
       proxy = parsePastedProxy(value, editForm.proxyType === "socks5" ? "socks5" : "http");
+      if (editForm.proxyType === "https") proxy = { ...proxy, type: "https" };
     } catch {
       if (generation === editProxyCheckGeneration.current) {
         setEditProxyCheck({ checking: false, result: null, error: "invalid" });
@@ -4153,7 +4163,7 @@ function App() {
                       {p.proxyError
                         ? <span className="proxy-cell bad"><Icon name="warning" className="sm" />invalid — edit</span>
                         : p.proxy
-                          ? <span className="proxy-cell">{p.proxy}</span>
+                          ? <span className="proxy-wrap"><span className={`proxy-cell${rowProxy[p.id]?.status === "working" ? " ok" : rowProxy[p.id]?.status ? " bad" : ""}`}>{rowProxy[p.id]?.status ? (rowProxy[p.id]?.status === "working" ? "● " : "✕ ") : ""}{p.proxy}</span><button type="button" className={`btn sm proxy-check-btn ${rowProxy[p.id]?.status ?? ""}`} aria-label={`Check proxy of ${p.name}`} disabled={rowProxy[p.id]?.checking} onClick={() => void checkRowProxy(p)}>{rowProxy[p.id]?.checking ? t("Checking…") : t("Check")}</button></span>
                           : <span className="muted">—</span>}
                     </td>
                   )}
@@ -4581,10 +4591,7 @@ function App() {
                   </button>
                 ))}
               </div>
-              {appMode && <label className="extchk">
-                <input type="checkbox" checked={!appMode.servicesHidden} onChange={(event) => void showServices(event.target.checked)} />
-                <span>{t("Show Services in the sidebar")}</span>
-              </label>}
+              
               {servicesSettingErr && <p className="modal-err" role="alert">{t(servicesSettingErr)}</p>}
             </div>
           </section>
@@ -4703,7 +4710,7 @@ function App() {
                 <UpdateHighlights version={desktopUpdate.version} highlights={desktopUpdate.highlights} />
               </>
             )}
-            {!desktopUpdate && !desktopUpdateChecking && <p>{t("Lumo checks for updates when it starts.")}</p>}
+            {!desktopUpdate && !desktopUpdateChecking && <p>{t("Lumo does not update itself. To update, download and run the newest installer from your GitHub Actions build.")}</p>}
             {desktopUpdateProgress && <DesktopUpdateProgressView progress={desktopUpdateProgress} />}
             {desktopUpdateErr && <div className="modal-err" role="alert">{t(desktopUpdateErr)}</div>}
             <div className="update-actions">
@@ -5321,7 +5328,7 @@ function App() {
                     onDrop={(e) => { e.preventDefault(); setBulkOver(false); if (e.dataTransfer.files?.length) setBulkFiles(Array.from(e.dataTransfer.files)); }}
                   >
                     <Icon name="fileImport" />
-                    <b>{t("Drag &amp; drop files, or click to choose")}</b>
+                    <b>{t("Drag & drop files, or click to choose")}</b>
                     <div className="sub">{t("Readable TXT, CSV, JSON, or XLSX exports from AdsPower, GoLogin, Multilogin, Dolphin Anty, HideMyAcc, Incogniton, Donut, and similar browsers")}</div>
                   </div>
                   {bulkFiles.length > 0 && (
@@ -5419,7 +5426,7 @@ function App() {
                 <li><b>{t("Export")}</b> {t("the profiles you want to change — that gives you a file with each profile's")} — that gives you a file with each profile's <code>id</code> {t("(how rows are matched).")}</li>
                 <li><b>{t("Edit")}</b> {t("the columns you want (name, username, password, 2FA, proxy…). Keep the")} <code>id</code> {t("column; delete any column you don't want to touch.")}</li>
                 {!isCloudMode && <li>{t("Add a")} <code>custom_no</code> {t("column to renumber profiles in bulk — that number shows in the roster and in the launched browser's window title.")}</li>}
-                <li><b>{t("Re-upload")}</b> {t("the edited file below. IDs in the file determine which profiles change, not the current selection. Cookies &amp; fingerprints are preserved — editing a")} <code>cookie</code> or <code>ua</code> {t("column has no effect.")}</li>
+                <li><b>{t("Re-upload")}</b> {t("the edited file below. IDs in the file determine which profiles change, not the current selection. Cookies & fingerprints are preserved — editing a")} <code>cookie</code> or <code>ua</code> {t("column has no effect.")}</li>
                 {isCloudMode && <li>{t("Close profiles before updating. Each Cloud profile saves separately; successful updates remain saved if other profiles fail.")}</li>}
               </ol>
               <div className="updexport">
@@ -5446,7 +5453,7 @@ function App() {
                 onDrop={(e) => { e.preventDefault(); setUpdateOver(false); if (e.dataTransfer.files?.[0]) setUpdateFile(e.dataTransfer.files[0]); }}
               >
                 <Icon name="export" />
-                <b>{t("Drag &amp; drop the edited file, or click to choose")}</b>
+                <b>{t("Drag & drop the edited file, or click to choose")}</b>
                 <div className="sub">CSV, <code>.txt</code> or Excel <code>.xlsx</code> with an <code>id</code> column</div>
               </div>
               <input

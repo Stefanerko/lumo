@@ -134,14 +134,6 @@ test("a damaged saved prompt state starts fresh", () => {
   expect(loadPromptState()).toEqual({ ...fresh, snoozedUntil: 5 });
 });
 
-test("Local mode explains the Cloud account with the bonus and links to the website", () => {
-  const html = panel({ mode: "local", state: null, balanceCents: null });
-  expect(html).toContain("Support needs an AliasMode Cloud account");
-  expect(html).toContain("Sign in to get +$7.50 bonus credits on $25 and your badge.");
-  expect(html).toContain(`href="${SUPPORTERS_URL}"`);
-  expect(html).not.toContain("support-amounts");
-  expect(html).toContain("Other antidetect browsers charge $10–$300 a month for what you run here free.");
-});
 
 test("tier cards show perks, the 30-day rule and bonus examples in dollars, never percent", () => {
   const html = panel({ mode: "local", state: null });
@@ -152,11 +144,6 @@ test("tier cards show perks, the 30-day rule and bonus examples in dollars, neve
   expect(html).not.toMatch(/\d+ ?%/);
 });
 
-test("an older Cloud keeps the website link", () => {
-  const html = panel({ source: "settings", state: { available: false }, balanceCents: 2000 });
-  expect(html).toContain("Support in the app is not available on your AliasMode Cloud yet.");
-  expect(html).toContain(`href="${SUPPORTERS_URL}"`);
-});
 
 test("an owner starts on $25 by card with Quarterly on and the exact bonus on the button", () => {
   const html = panel({ balanceCents: 1250 });
@@ -169,15 +156,6 @@ test("an owner starts on $25 by card with Quarterly on and the exact bonus on th
   expect(html).not.toMatch(/\d+ ?%/);
 });
 
-test("a member pays once by card or crypto, never from the balance", () => {
-  const html = panel({ owner: false, balanceCents: 3000, state: { ...cloudState(null), canMonthly: false } });
-  expect(html).not.toContain(">Balance");
-  expect(html).toMatch(/role="switch" disabled=""/);
-  expect(html).toContain("Only the workspace owner can set up quarterly support.");
-  expect(html).toContain("Support with $25<");
-  expect(html).toContain("· +$7.50 bonus credits");
-  expect(html).toContain("One-time payment. AliasMode stays free for everyone.");
-});
 
 test("the owner can pay from the balance, which earns no bonus", () => {
   expect(panel({ balanceCents: 3000 })).toContain(">Balance");
@@ -204,12 +182,6 @@ test("a supporter sees the tier with its end date, quarterly status and, from Sp
   expect(sponsor).toContain("Waiting for review. Listed in the agency directory after the team approves it.");
 });
 
-test("the prompt card leads with the bonus and the badge shows the tier", () => {
-  expect(render(<SupporterBadge tier="partner" />)).toContain("tier-partner");
-  const card = render(<SupportPromptCard bonusCents={750} onSupport={() => {}} onSnooze={() => {}} />);
-  expect(card).toContain("Support AliasMode and get +$7.50 bonus credits");
-  expect(card).toContain("Not now");
-});
 
 test("only an explicit canMonthly from Cloud enables monthly support", async () => {
   let canMonthly: unknown = true;

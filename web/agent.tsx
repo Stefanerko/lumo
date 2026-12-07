@@ -520,7 +520,7 @@ function AgentChat({ agent, compact, cloudMode, canTopUp, onAddFunds, onUseCloud
     <span className="agent-notice-icon"><Glyph name="sparkle" /></span>
     <div className="agent-notice-body">
       <strong>{t("Connect your AI model")}</strong>
-      <p>{t("The agent runs on your own API key (xAI Grok, OpenAI, OpenRouter or a local model). Nothing is billed by Lumo.")}</p>
+      <p>{t("The agent runs on your own API key (Claude via reAPI, xAI Grok, OpenAI, OpenRouter or a local model). Nothing is billed by Lumo.")}</p>
       <div className="agent-notice-actions">
         <button type="button" className="btn primary sm" onClick={() => setModelOpen(true)}>{t("Add API key")}</button>
       </div>
@@ -696,8 +696,8 @@ function AgentSettingsPanel({ settings, onSaved, onClose }: {
 }) {
   const { t } = useTranslation();
   const [source, setSource] = useState<"aliasmode" | "own">("own");
-  const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
-  const [model, setModel] = useState(settings.model);
+  const [baseUrl, setBaseUrl] = useState(settings.baseUrl || "https://api.reapi.ai/v1");
+  const [model, setModel] = useState(settings.model || "claude-sonnet-5-5");
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -725,9 +725,10 @@ function AgentSettingsPanel({ settings, onSaved, onClose }: {
     {source === "own" && <div className="agent-own">
       <label className="fld"><span>{t("Server URL")}</span><input className="input" value={baseUrl} placeholder="http://localhost:11434/v1" onChange={(event) => setBaseUrl(event.target.value)} /></label>
       <label className="fld"><span>{t("Model")}</span><input className="input" value={model} placeholder="llama3.1" onChange={(event) => setModel(event.target.value)} /></label>
-      <label className="fld"><span>{t("API key")}</span><input className="input" type="password" autoComplete="off" value={apiKey} placeholder={settings.hasKey ? t("Saved. Leave blank to keep it.") : t("Optional")} onChange={(event) => setApiKey(event.target.value)} /></label>
+      <label className="fld"><span>{baseUrl.includes("api.reapi.ai") ? "reAPI key" : t("API key")}</span><input className="input" type="password" autoComplete="off" value={apiKey} placeholder={settings.hasKey ? t("Saved. Leave blank to keep it.") : baseUrl.includes("localhost") ? t("Optional") : "Paste your key here (sk-...)"} onChange={(event) => setApiKey(event.target.value)} /></label>
       {settings.hasKey && <button type="button" className="agent-link agent-remove-key" disabled={busy} onClick={() => void save("")}>{t("Remove saved key")}</button>}
     </div>}
+    {baseUrl.includes("api.reapi.ai") && <p className="agent-settings-hint">Get your key at <a href="https://reapi.ai/settings/apikeys" target="_blank" rel="noreferrer">reapi.ai/settings/apikeys</a>, paste it in the field above and press Save. It stays on this PC only.</p>}
     <p className="agent-settings-hint">{t("Page content the agent reads is sent to the model you choose.")}</p>
     {error && <div className="agent-error" role="alert">{error}</div>}
     <div className="agent-settings-actions">
