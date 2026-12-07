@@ -474,10 +474,15 @@ export function recordToProfile(
   const rawResolution = normalizeImportedResolution(rec.resolution ?? "");
   let { width, height } = parseResolution(rawResolution);
   if (Object.hasOwn(rec, "resolution") && rawResolution.trim()) {
+    // Fork: an unreadable screen size from another tool must not reject the
+    // whole file; the profile keeps the generated size instead.
     try {
       ({ width, height } = parseStrictResolution(rawResolution));
     } catch (error) {
-      validationErrors.push(error instanceof Error ? error.message : String(error));
+      const message = error instanceof Error ? error.message : String(error);
+      // Only an unreadable format is forgiven; impossible numbers still reject the import.
+      if (message.includes("expected WIDTHxHEIGHT")) ({ width, height } = parseResolution(""));
+      else validationErrors.push(message);
     }
   }
   let proxy: ProxySpec | null = null;
