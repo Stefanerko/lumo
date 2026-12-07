@@ -149,6 +149,15 @@ interface Active {
   done: Promise<void>;
 }
 
+export interface AgentBalance {
+  provider: "reapi";
+  /** Remaining balance in micro-USD, or null when it could not be read. */
+  balanceMicro: number | null;
+  /** Estimated spend through this app, in micro-USD. */
+  spentMicro: number;
+  error?: string;
+}
+
 export class AgentRunner {
   private readonly active = new Map<string, Active>();
   private readonly helpers = new Map<string, { session: AgentToolSession; timer?: ReturnType<typeof setTimeout> }>();
@@ -175,6 +184,53 @@ export class AgentRunner {
 
   private settingsPath(): string {
     return join(this.options.root, "agent", "settings.json");
+  }
+
+  private spentPath(): string {
+    return join(this.options.root, "agent", "spent.json");
+  }
+
+  /** Everything this app has spent on the user's own model, in micro-USD (estimates, see ownModelCostMicro). */
+  totalSpentMicro(): number {
+    try {
+      const raw = JSON.parse(readFileSync(this.spentPath(), "utf8"));
+      const value = Number(raw?.micro);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  private addSpent(micro: number): void {
+    if (!(micro > 0)) return;
+    try { writeJson(this.spentPath(), { micro: this.totalSpentMicro() + micro }, false); } catch {}
+  }
+
+  /**
+   * reAPI credit balance (1 credit = $0.001) next to what this app spent.
+   * Null when the saved model is not on reAPI. The key never leaves the server
+   * and is only sent to api.reapi.ai.
+   */
+  async ownBalance(fetchFn: typeof fetch = fetch): Promise<AgentBalance | null> {
+    const settings = this.settings();
+    let host = "";
+    try { host = new URL(settings.baseUrl ?? "").hostname; } catch {}
+    if (settings.source !== "own" || host !== "api.reapi.ai" || !settings.apiKey) return null;
+    const spentMicro = this.totalSpentMicro();
+    for (const url of ["https://api.reapi.ai/v1/balance", "https://api.reapi.ai/api/v1/balance"]) {
+      try {
+        const response = await fetchFn(url, {
+          headers: { authorization: `Bearer ${settings.apiKey}` },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (response.status === 401) return { provider: "reapi", balanceMicro: null, spentMicro, error: "The reAPI key was not accepted" };
+        if (!response.ok) continue;
+        const body = await response.json().catch(() => undefined) as { balance?: unknown } | undefined;
+        const credits = Number(body?.balance);
+        if (Number.isFinite(credits) && credits >= 0) return { provider: "reapi", balanceMicro: Math.round(credits * 1000), spentMicro };
+      } catch {}
+    }
+    return { provider: "reapi", balanceMicro: null, spentMicro, error: "reAPI did not answer" };
   }
 
   settings(): AgentSettings {
@@ -404,6 +460,7 @@ export class AgentRunner {
         })),
       }, signal);
       conversation.billedMicro += result.billedMicro ?? 0;
+      this.addSpent(result.billedMicro ?? 0);
       const calls = result.message.tool_calls?.filter((call) => call?.function?.name) ?? [];
       conversation.messages.push({
         role: "assistant",
@@ -714,8 +771,34 @@ export function ownModelChat(
     }
     const message = body?.choices?.[0]?.message;
     if (!message) throw new AgentError("Your model server sent no answer", 502);
-    return { message };
+    const billedMicro = ownModelCostMicro(settings.baseUrl, settings.model, body?.usage);
+    return billedMicro > 0 ? { message, billedMicro } : { message };
   };
+}
+
+/**
+ * USD per 1M tokens on reAPI (quoted 2026-12-07). Only used to show an
+ * estimate of what a chat cost; unknown providers or models show nothing.
+ */
+const REAPI_PRICES: Record<string, { input: number; output: number }> = {
+  "claude-haiku-5-5": { input: 0.07, output: 0.35 },
+  "claude-sonnet-5-5": { input: 1.4, output: 7 },
+  "claude-opus-5-5": { input: 2.8, output: 14 },
+  "claude-haiku-5-5:claude-0.5": { input: 0.05, output: 0.25 },
+  "claude-sonnet-5-5:claude-0.5": { input: 1, output: 5 },
+  "claude-opus-5-5:claude-0.5": { input: 2, output: 10 },
+};
+
+/** Cost of one model call in micro-USD (1,000,000 = $1), or 0 when the price is unknown. */
+export function ownModelCostMicro(baseUrl: string, model: string, usage: unknown): number {
+  if (!/^https:\/\/api\.reapi\.ai(\/|$)/.test(baseUrl)) return 0;
+  const price = REAPI_PRICES[model.trim()];
+  const u = usage as { prompt_tokens?: unknown; completion_tokens?: unknown } | undefined;
+  const input = Number(u?.prompt_tokens);
+  const output = Number(u?.completion_tokens);
+  if (!price || !Number.isFinite(input) || !Number.isFinite(output) || input < 0 || output < 0) return 0;
+  // $ per 1M tokens equals micro-USD per token.
+  return Math.round(input * price.input + output * price.output);
 }
 
 /** AliasMode credits: Cloud forwards to the agent model and charges the free allowance, then the wallet. */

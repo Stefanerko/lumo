@@ -57,6 +57,8 @@ export function ProxyProviderOffer({
 }) {
   const { t, language } = useTranslation();
   const openStore = useContext(ProxyStoreContext);
+  // Fork: no partner proxy advertising.
+  if (true as boolean) return null;
   const title = missing === 1
     ? t("1 profile has no proxy")
     : missing > 1

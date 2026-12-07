@@ -7,6 +7,8 @@ import {
   fetchAgent,
   fetchAgentConversation,
   fetchAgentUsage,
+  fetchAgentBalance,
+  type AgentBalanceResponse,
   resumeAgentConversation,
   saveAgentSettings,
   sendAgentMessage,
@@ -62,10 +64,12 @@ export function Glyph({ name, className }: { name: GlyphName; className?: string
 }
 
 const SUGGESTIONS: { icon: GlyphName; title: string; text: string }[] = [
-  { icon: "users", title: "Create profiles", text: "Create 5 profiles that reuse the proxies of profiles A and B, open example.com in each and tell me what you see" },
-  { icon: "trend", title: "Draft posts on X", text: "Open my X profile, find what is trending in my niche today and draft 3 posts" },
-  { icon: "shield", title: "Check proxies", text: "Check which of my profiles have a failing proxy" },
-  { icon: "mail", title: "Summarize Gmail", text: "Open profile A, go to the Gmail inbox and summarize the unread emails" },
+  { icon: "shield", title: "Check all proxies", text: "Check the proxy of every profile and give me a list of the ones that are dead or slow" },
+  { icon: "users", title: "Profiles without a proxy", text: "List all profiles that have no proxy assigned and tell me how many there are" },
+  { icon: "trend", title: "Snapchat login check", text: "For each profile I selected: open it, go to https://www.snapchat.com/web, wait for the page to load and only check whether the account is logged in or logged out (a login or QR screen means logged out). Do not click, type or log in. Close the profile afterwards. Add the tag 'check-login' to every profile that is logged out and the tag 'login-ok' to every profile that is logged in. If you are not sure, report it as unclear and add no tag. Finish with a table: profile, logged in / logged out / unclear." },
+  { icon: "mail", title: "Find duplicate proxies", text: "Find profiles that share the same proxy IP, because each Snapchat account should have its own" },
+  { icon: "users", title: "Create Snapchat profiles", text: "Create 5 new Snapchat profiles, one per proxy I list below, named snap-01 to snap-05" },
+  { icon: "shield", title: "Daily health check", text: "Run a health check: dead proxies, profiles with no proxy, duplicate proxies and profiles that never opened" },
 ];
 
 /** Micro-USD (1,000,000 = $1) as dollars and cents; a tiny non-zero amount shows as "<$0.01". */
@@ -514,17 +518,16 @@ function AgentChat({ agent, compact, cloudMode, canTopUp, onAddFunds, onUseCloud
   const cloudCard = needsCloud && <div className="agent-notice">
     <span className="agent-notice-icon"><Glyph name="sparkle" /></span>
     <div className="agent-notice-body">
-      <strong>{t("Get free AI credits every month")}</strong>
-      <p>{t("Sign in to Lumo Cloud to get free monthly AI credits for the agent, or use your own model.")}</p>
+      <strong>{t("Connect your AI model")}</strong>
+      <p>{t("The agent runs on your own API key (xAI Grok, OpenAI, OpenRouter or a local model). Nothing is billed by Lumo.")}</p>
       <div className="agent-notice-actions">
-        <button type="button" className="btn primary sm" onClick={onUseCloud}>{t("Sign in to Lumo Cloud")}</button>
-        <button type="button" className="btn sm" onClick={() => setModelOpen(true)}>{t("Use my own model")}</button>
+        <button type="button" className="btn primary sm" onClick={() => setModelOpen(true)}>{t("Add API key")}</button>
       </div>
     </div>
   </div>;
 
   return <div className={`agent-chat${compact ? " compact" : ""}`}>
-    {!compact && <header className="agent-bar">{model}<span className="spacer" />{cost}</header>}
+    {!compact && <header className="agent-bar">{model}<span className="spacer" /><AgentBalance refreshKey={`${conversation?.id ?? ""}:${conversation?.status ?? ""}:${conversation?.billedMicro ?? 0}`} />{cost}</header>}
 
     <div className="agent-scroll" ref={scrollRef} onScroll={onScroll}>
       <div className={`agent-column${empty ? " empty" : ""}`}>
@@ -656,7 +659,7 @@ function ModelMenu({ settings, open, up, onToggle, onSaved }: {
 }) {
   const { t } = useTranslation();
   const ref = useDismiss<HTMLDivElement>(open, () => onToggle(false));
-  const label = settings?.source === "own" ? settings.model || t("Your own model") : "Lumo AI";
+  const label = settings?.source === "own" ? settings.model || t("Choose a model") : t("Choose a model");
   return <div className="agent-model" ref={ref}>
     <button type="button" className="agent-model-chip" aria-haspopup="dialog" aria-expanded={open} title={t("Model")} disabled={!settings}
       onClick={() => onToggle(!open)}>
@@ -668,13 +671,30 @@ function ModelMenu({ settings, open, up, onToggle, onSaved }: {
   </div>;
 }
 
+/** reAPI balance and what Lumo spent on it; renders nothing for other providers. */
+function AgentBalance({ refreshKey }: { refreshKey: string }) {
+  const { t, language } = useTranslation();
+  const [data, setData] = useState<AgentBalanceResponse | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchAgentBalance().then((value) => { if (live) setData(value); }, () => { if (live) setData(null); });
+    return () => { live = false; };
+  }, [refreshKey]);
+  if (!data) return null;
+  return <span className="agent-balance" title={t("Estimated from the tokens the model reports")}>
+    <span>{data.balanceMicro === null ? t("Balance unavailable") : t("Balance {amount}", { amount: formatMicroUsd(data.balanceMicro, language) })}</span>
+    <span className="agent-balance-sep" aria-hidden="true">·</span>
+    <span>{t("Spent in Lumo {amount}", { amount: formatMicroUsd(data.spentMicro, language) })}</span>
+  </span>;
+}
+
 function AgentSettingsPanel({ settings, onSaved, onClose }: {
   settings: AgentSettingsView;
   onSaved: (settings: AgentSettingsView) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [source, setSource] = useState(settings.source);
+  const [source, setSource] = useState<"aliasmode" | "own">("own");
   const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
   const [model, setModel] = useState(settings.model);
   const [apiKey, setApiKey] = useState("");
@@ -688,16 +708,18 @@ function AgentSettingsPanel({ settings, onSaved, onClose }: {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally { setBusy(false); }
   };
-  const option = (value: "aliasmode" | "own", title: string, hint: string) =>
-    <label className={`agent-source${source === value ? " on" : ""}`}>
-      <input type="radio" name="agent-source" checked={source === value} onChange={() => setSource(value)} />
-      <span><strong>{title}</strong><small>{hint}</small></span>
-      <Glyph name="check" className="sm agent-source-check" />
-    </label>;
+  const PROVIDERS: { name: string; url: string; model: string }[] = [
+    { name: "Claude via reAPI", url: "https://api.reapi.ai/v1", model: "claude-sonnet-5-5" },
+    { name: "Claude (Anthropic)", url: "https://api.anthropic.com/v1", model: "claude-sonnet-5-5" },
+    { name: "xAI Grok", url: "https://api.x.ai/v1", model: "grok-4" },
+    { name: "OpenAI", url: "https://api.openai.com/v1", model: "gpt-4.1" },
+    { name: "OpenRouter", url: "https://openrouter.ai/api/v1", model: "anthropic/claude-sonnet-4.5" },
+    { name: "Ollama (local)", url: "http://localhost:11434/v1", model: "llama3.1" },
+  ];
   return <form className="agent-settings" onSubmit={(event) => { event.preventDefault(); void save(apiKey || undefined); }}>
-    <div role="radiogroup" aria-label={t("Model")} className="agent-sources">
-      {option("aliasmode", t("Lumo AI (recommended)"), t("Uses your free monthly credits, then your workspace balance."))}
-      {option("own", t("Your own model (advanced)"), t("Any OpenAI-compatible server such as Ollama, LM Studio or OpenRouter."))}
+    <div className="agent-providers" role="group" aria-label={t("Provider")}>
+      {PROVIDERS.map((p) => <button type="button" key={p.name} className={`btn sm${baseUrl === p.url ? " primary" : ""}`}
+        onClick={() => { setSource("own"); setBaseUrl(p.url); setModel(p.model); }}>{p.name}</button>)}
     </div>
     {source === "own" && <div className="agent-own">
       <label className="fld"><span>{t("Server URL")}</span><input className="input" value={baseUrl} placeholder="http://localhost:11434/v1" onChange={(event) => setBaseUrl(event.target.value)} /></label>

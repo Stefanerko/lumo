@@ -1254,6 +1254,11 @@ export async function fetchAgent(): Promise<{ settings: AgentSettingsView; conve
 }
 
 /** Free allowance and wallet for Lumo credits; null in Local mode or on an older Cloud. */
+export interface AgentBalanceResponse { provider: "reapi"; balanceMicro: number | null; spentMicro: number; error?: string }
+export async function fetchAgentBalance(): Promise<AgentBalanceResponse | null> {
+  return (await agentRequest("/ui/api/agent/balance")).balance ?? null;
+}
+
 export async function fetchAgentUsage(): Promise<AiUsageResponse | null> {
   return (await agentRequest("/ui/api/agent/usage")).usage ?? null;
 }

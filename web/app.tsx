@@ -119,10 +119,10 @@ async function runPool<T>(items: T[], n: number, fn: (item: T) => Promise<void>)
 }
 
 const CSV_TEMPLATE =
-  "name,group,platform,proxy,username,password,email,emailpassword,twofa\n" +
-  "alice_warmup,Warmup,x.com,1.2.3.4:8080:proxyuser:proxypass,alice_user,SuperSecret1,alice@example.com,MailboxSecret1,JBSWY3DPEHPK3PXP\n" +
-  "bob_eu,EU,telegram.org,,bob_user,SuperSecret2,bob@example.com,MailboxSecret2,\n" +
-  "carol_noproxy,Warmup,,,carol_user,SuperSecret3,carol@example.com,MailboxSecret3,KRSXG5CTMVRXEZLU\n";
+  "name,group,platform,proxy,username,password,email,emailpassword,twofa,tags\n" +
+  "snap-01,Snapchat,snapchat.com,1.2.3.4:8080:proxyuser:proxypass,snap_user_01,SuperSecret1,snap01@example.com,MailboxSecret1,,warmup\n" +
+  "snap-02,Snapchat,snapchat.com,5.6.7.8:8080:proxyuser2:proxypass2,snap_user_02,SuperSecret2,snap02@example.com,MailboxSecret2,JBSWY3DPEHPK3PXP,warmup\n" +
+  "snap-03,Snapchat,snapchat.com,,snap_user_03,SuperSecret3,snap03@example.com,MailboxSecret3,,check-login\n";
 
 const TXT_EXAMPLE =
   "id=k1example01\ngroup=Warmup\nplatform=x.com\nname=alice_warmup\nusername=alice@example.com\n" +
@@ -196,10 +196,18 @@ const COLUMNS = [
   { key: "name", label: "Name", sort: true, width: 220 },
   { key: "group", label: "Group", sort: true, width: 120 },
   { key: "platform", label: "Platform", sort: true, width: 128 },
-  { key: "tags", label: "Tags", sort: false, width: 140 },
+  { key: "tags", label: "Status", sort: false, width: 170 },
   { key: "proxy", label: "Proxy", sort: true, width: 160 },
   /* Every row action lives here, beside Open/Close — no hover reveal. */
   { key: "action", label: "Action", sort: false, width: 230 },
+] as const;
+
+/** Snapchat account states, stored as plain tags so they survive export/import and the agent can set them. */
+const SNAP_STATUSES = [
+  { tag: "login-ok", label: "Logged in" },
+  { tag: "check-login", label: "Needs check" },
+  { tag: "warmup", label: "Warmup" },
+  { tag: "banned", label: "Banned" },
 ] as const;
 
 /** Width of the always-present select-all checkbox column. */
@@ -238,7 +246,7 @@ const HIDDEN_COLUMNS_KEY = "aliasmode.roster.hiddenColumns";
 const PAGE_SIZE_KEY = "aliasmode.roster.pageSize";
 
 /** Tags are off until an operator asks for them — most rosters do not use them. */
-const DEFAULT_HIDDEN_COLUMNS: ColumnKey[] = ["tags"];
+const DEFAULT_HIDDEN_COLUMNS: ColumnKey[] = [];
 
 /** Roster layout preferences are a convenience: a hostile/empty store must not break the view. */
 function readHiddenColumns(): Set<ColumnKey> {
@@ -3915,6 +3923,12 @@ function App() {
             />
             {q && <button type="button" className="clear" aria-label={t("Clear search")} onClick={() => setQ("")}><Icon name="close" className="sm" /></button>}
           </div>
+          <div className="status-filters" role="group" aria-label={t("Filter by status")}>
+            {SNAP_STATUSES.map((status) => (
+              <button type="button" key={status.tag} className={`status-filter tag-${status.tag}${q.trim().toLowerCase() === status.tag ? " on" : ""}`}
+                onClick={() => setQ(q.trim().toLowerCase() === status.tag ? "" : status.tag)}>{t(status.label)}</button>
+            ))}
+          </div>
           {runtimeDownloads.length > 0 && <RuntimeDownloadProgressView downloads={runtimeDownloads} />}
         </div>
 
@@ -4130,7 +4144,7 @@ function App() {
                   {columnVisible("platform") && <td className="col-platform"><PlatformPill platform={p.platform} /></td>}
                   {columnVisible("tags") && (
                     <td className="col-tags" title={p.tags?.length ? p.tags.join(", ") : "No tags"}>
-                      {p.tags?.length ? p.tags.map((t) => <span key={t} className="chip">{t}</span>) : <span className="muted">—</span>}
+                      {p.tags?.length ? p.tags.map((t) => <span key={t} className={`chip tag-${t.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>{t}</span>) : <span className="muted">—</span>}
                     </td>
                   )}
                   {columnVisible("proxy") && (
@@ -4571,16 +4585,6 @@ function App() {
                 <span>{t("Show Services in the sidebar")}</span>
               </label>}
               {servicesSettingErr && <p className="modal-err" role="alert">{t(servicesSettingErr)}</p>}
-            </div>
-          </section>
-          <section className="settings-card">
-            <header><Icon name={isCloudMode ? "laptop" : "cloud"} className="sm" /><h2>{t("Switch mode")}</h2></header>
-            <div className="card-body settings-mode">
-              <p>{isCloudMode ? t("Local mode keeps this installation offline from Lumo Cloud.") : t("Cloud mode requires an account and does not upload Local profiles automatically.")}</p>
-              <button className="btn" type="button" disabled={modeBusy || desktopUpdateInstalling} onClick={() => requestModeSwitch(isCloudMode ? "local" : "cloud")}>
-                <Icon name={isCloudMode ? "laptop" : "cloud"} className="sm" />
-                {t("Switch to {target}", { target: isCloudMode ? t("Local") : t("Cloud") })}
-              </button>
             </div>
           </section>
           
@@ -5144,6 +5148,14 @@ function App() {
                   <label className="fld">
                     <span>{t("Tags")} <span className="muted">{t("(comma-separated)")}</span></span>
                     <input value={editForm.tags ?? ""} placeholder="warmup, us, priority" onChange={(e) => setEF("tags", e.target.value)} />
+                    <span className="status-quick">
+                      {SNAP_STATUSES.map((status) => {
+                        const current = String(editForm.tags ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+                        const on = current.includes(status.tag);
+                        return <button type="button" key={status.tag} className={`status-filter tag-${status.tag}${on ? " on" : ""}`}
+                          onClick={() => setEF("tags", (on ? current.filter((x) => x !== status.tag) : [...current, status.tag]).join(", "))}>{t(status.label)}</button>;
+                      })}
+                    </span>
                   </label>
                   <RunOnOpenField profileId={editId} />
                   <div className="fld-row">
@@ -5377,7 +5389,7 @@ function App() {
               </p>
             </div>
             <div className="modal-foot">
-              <button className="tlink" onClick={() => downloadText("aliasmode-template.csv", CSV_TEMPLATE, "text/csv")}>
+              <button className="tlink" onClick={() => downloadText("lumo-snapchat-template.csv", CSV_TEMPLATE, "text/csv")}>
                 <Icon name="export" className="sm" />{t("CSV template")}
               </button>
               <button className="tlink" onClick={() => downloadText("aliasmode-example.txt", TXT_EXAMPLE, "text/plain")}>

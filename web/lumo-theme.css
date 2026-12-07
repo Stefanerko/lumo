@@ -124,3 +124,68 @@ input, select, textarea { border-radius: var(--r-md); }
 
 /* Remove leftover upstream promos if any survive */
 .support-nav, .outreach-offer, .projectlinks, .watermark, .proxy-referral-tag, .navbuy { display: none !important; }
+
+.agent-providers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+.agent-balance { display: inline-flex; align-items: center; gap: 8px; margin-right: 14px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px; font-weight: 600; border: 1px solid var(--accent-line); }
+.agent-balance-sep { opacity: .5; }
+
+/* ---- Polish pass ---- */
+.pagehead h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
+.pagesub { background: var(--surface-hover); border-radius: 999px; padding: 3px 10px; font-weight: 600; }
+
+.tablewrap { border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); overflow: hidden; box-shadow: var(--sh-sm); }
+.profile-table { border-collapse: separate; border-spacing: 0; width: 100%; }
+.profile-table thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--surface-sunken);
+  color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  border-bottom: 1px solid var(--line);
+}
+.profile-table tbody td { border-bottom: 1px solid var(--line-soft); }
+.profile-table tbody tr:last-child td { border-bottom: 0; }
+.profile-table tbody tr { transition: background .12s, box-shadow .12s; }
+.profile-table tbody tr:hover { background: var(--surface-hover); box-shadow: inset 3px 0 0 var(--accent-fill); }
+
+input.input, select, textarea {
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+input.input:focus, select:focus, textarea:focus, input:focus-visible {
+  outline: none; border-color: var(--accent-fill); box-shadow: var(--ring);
+}
+
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
+
+.chip, .badge { border-radius: 999px; font-weight: 600; }
+
+/* Dialogs */
+.modal, dialog, [role="dialog"] { border: 1px solid var(--line); box-shadow: var(--sh-modal); }
+[role="dialog"] > header, .modal > header { border-bottom: 1px solid var(--line-soft); }
+
+/* Agent */
+.agent-suggestions button { border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); transition: border-color .15s, transform .15s, box-shadow .15s; }
+.agent-suggestions button:hover { border-color: var(--accent-line); transform: translateY(-2px); box-shadow: var(--glow); }
+.agent-notice { border-radius: var(--r-xl); border: 1px solid var(--accent-line); background: var(--accent-soft); }
+
+/* Scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb, #3a3a44) transparent; }
+
+/* Motion safety */
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---- Snapchat statuses ---- */
+.status-filters { display: inline-flex; gap: 6px; margin-left: 8px; flex-wrap: wrap; }
+.status-quick { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.status-filter { border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s; }
+.status-filter:hover { border-color: var(--line-strong); }
+.status-filter.on { box-shadow: var(--ring); }
+.chip.tag-login-ok, .status-filter.tag-login-ok.on { background: var(--success-soft); color: var(--success-ink); border: 1px solid var(--success-line); }
+.chip.tag-check-login, .status-filter.tag-check-login.on { background: var(--warn-soft); color: var(--warn-ink); border: 1px solid var(--warn-line); }
+.chip.tag-banned, .status-filter.tag-banned.on { background: var(--danger-soft); color: var(--danger-ink); border: 1px solid var(--danger-line); }
+.chip.tag-warmup, .status-filter.tag-warmup.on { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-line); }
+
+.filterbar { flex-wrap: wrap; row-gap: 10px; }
+.filterbar .searchfield { flex: 1 1 260px; min-width: 220px; }
+.status-filters { margin-left: 0; }

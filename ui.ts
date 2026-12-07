@@ -810,6 +810,9 @@ export async function handleUiRequest(
           throw error;
         }
       }
+      if (pathname === "/ui/api/agent/balance" && req.method === "GET") {
+        return noStoreJson({ ok: true, balance: await agent.ownBalance() });
+      }
       if (pathname === "/ui/api/agent/settings" && req.method === "POST") {
         return noStoreJson({ ok: true, settings: agent.saveSettings(await req.json()) });
       }

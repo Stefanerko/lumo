@@ -35,3 +35,5 @@ extensions/
 .operator-id
 
 src-tauri/resources/firefox/
+
+runtimes/
