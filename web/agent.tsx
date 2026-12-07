@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { confirmDialog } from "./notify.tsx";
 import { useTranslation } from "./i18n.tsx";
 import { Markdown } from "./markdown.tsx";
 import { WalletPanel, formatUsd } from "./store.tsx";
@@ -296,8 +297,8 @@ function useAgentController(visible: boolean) {
   return {
     settings, setSettings, conversations, selectedId, conversation, usage, loadUsage, composer, setComposer, busy, error,
     focusKey, focus, running, anyRunning, open, newChat,
-    remove: (id: string, question: string) => {
-      if (!confirm(question)) return;
+    remove: async (id: string, question: string) => {
+      if (!await confirmDialog(question)) return;
       void act(async () => {
         await deleteAgentConversation(id);
         setConversations((list) => list.filter((item) => item.id !== id));

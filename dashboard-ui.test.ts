@@ -794,7 +794,7 @@ test("a profile with a session Cloud refused offers restoring it before opening"
   expect(app).toContain("Restore session");
   // Restoring replaces the Cloud logins, so it must never happen unprompted.
   const restore = app.slice(app.indexOf("const restoreSession ="), app.indexOf("const openCookie ="));
-  expect(restore).toContain("if (!confirm(");
+  expect(restore).toContain("if (!await confirmDialog(");
   expect(restore).toContain("act(profile.id, restoreParkedSession)");
 });
 

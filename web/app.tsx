@@ -1,4 +1,5 @@
 import { Channel } from "@tauri-apps/api/core";
+import { NotifyHost, confirmDialog, toast } from "./notify.tsx";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
@@ -1751,7 +1752,7 @@ function App() {
 
   const disableRemoteMcp = async () => {
     if (remoteMcp.state !== "active" || !remoteMcp.connectorId) return;
-    if (!window.confirm("Disable this Remote MCP connection? Connected clients will stop working.")) return;
+    if (!await confirmDialog("Disable this Remote MCP connection? Connected clients will stop working.")) return;
     await runRemoteMcpTask(async () => {
       setRemoteMcp({ state: "loading" });
       setRemoteMcpTokenVisible(false);
@@ -1767,7 +1768,7 @@ function App() {
 
   const regenerateRemoteMcp = async () => {
     if (remoteMcp.state !== "active" || !remoteMcp.connectorId) return;
-    if (!window.confirm("Generate a new Remote MCP access key? Existing clients will disconnect.")) return;
+    if (!await confirmDialog("Generate a new Remote MCP access key? Existing clients will disconnect.")) return;
     await runRemoteMcpTask(async () => {
       setRemoteMcp({ state: "loading" });
       setRemoteMcpTokenVisible(false);
@@ -2556,7 +2557,7 @@ function App() {
   const deleteSelected = async () => {
     const ids = [...selected];
     if (ids.length === 0 || deleteInFlight.current) return;
-    if (!confirm(appMode?.legacyRemote
+    if (!await confirmDialog(appMode?.legacyRemote
       ? `Delete ${ids.length} profile(s)? This removes them from the roster (and any saved session). This can't be undone.`
       : `Move all ${ids.length.toLocaleString()} selected profiles to Trash? This includes every selected page. You can restore them with their saved data.`)) return;
     deleteInFlight.current = true;
@@ -2620,11 +2621,11 @@ function App() {
    * A session Cloud refused is kept encrypted here. Restoring writes it back as
    * the profile's current session, replacing the logins Cloud holds now.
    */
-  const restoreSession = (profile: UiProfile) => {
+  const restoreSession = async (profile: UiProfile) => {
     const savedAt = profile.parkedSession
       ? new Date(profile.parkedSession.savedAt).toLocaleString()
       : "";
-    if (!confirm(
+    if (!await confirmDialog(
       `Restore the session saved on this device for ${profile.name} (${savedAt})?\n\n` +
       "Its cookies and logins replace the ones Cloud has for this profile. " +
       "Everything else keeps its current Cloud values.",
@@ -2632,8 +2633,8 @@ function App() {
     void act(profile.id, restoreParkedSession);
   };
 
-  const startNewIdentity = (profile: UiProfile) => {
-    if (!confirm(t("Start a new identity? This deletes this profile's cookies, logins, history, bookmarks, saved passwords and add-ons installed inside the browser, and gives it a new fingerprint. A Cloud profile is reset on every computer: other computers finish the reset when they next open it. Extensions assigned in Lumo stay."))) return;
+  const startNewIdentity = async (profile: UiProfile) => {
+    if (!await confirmDialog(t("Start a new identity? This deletes this profile's cookies, logins, history, bookmarks, saved passwords and add-ons installed inside the browser, and gives it a new fingerprint. A Cloud profile is reset on every computer: other computers finish the reset when they next open it. Extensions assigned in Lumo stay."))) return;
     void act(profile.id, newProfileIdentity);
   };
 
@@ -2710,7 +2711,7 @@ function App() {
       await load();
       if (r.ok) {
         const issues = r.errors?.length ? ` Reported ${r.errors.length} invalid record(s); invalid proxies were quarantined for repair.` : "";
-        alert(`Imported ${r.profiles} profile(s) from ${r.files} file(s).${issues}`);
+        toast(`Imported ${r.profiles} profile(s) from ${r.files} file(s).${issues}`);
       }
       else setActionErr(r.error || "import failed");
     } catch (e) {
@@ -2748,7 +2749,7 @@ function App() {
         await load();
         setShowImportOffer(true);
         const issues = r.errors?.length ? ` Reported ${r.errors.length} invalid record(s); invalid proxies were quarantined for repair.` : "";
-        alert(`Imported ${r.profiles} profile(s) from ${r.files} file(s).${issues}`);
+        toast(`Imported ${r.profiles} profile(s) from ${r.files} file(s).${issues}`);
       }
       else setBulkErr(r.error || "import failed");
     } catch (e) {
@@ -2992,7 +2993,7 @@ function App() {
     }
   };
   const refreshEditedTimezone = async () => {
-    if (!editId || editProxyChanged || timezoneBusy || editSaving || editForm.proxyError || editLive || !confirm(t(FINGERPRINT_EDIT_WARNING))) return;
+    if (!editId || editProxyChanged || timezoneBusy || editSaving || editForm.proxyError || editLive || !await confirmDialog(t(FINGERPRINT_EDIT_WARNING))) return;
     const id = editId;
     const generation = editProxyCheckGeneration.current;
     setTimezoneBusy(true);
@@ -3014,7 +3015,7 @@ function App() {
     const fingerprintEdits = Object.fromEntries(Object.entries(editInitialFingerprint)
       .filter(([key, value]) => editForm[key] !== value)
       .map(([key]) => [key, editForm[key] ?? ""]));
-    if (Object.keys(fingerprintEdits).length && !confirm(t(FINGERPRINT_EDIT_WARNING))) return;
+    if (Object.keys(fingerprintEdits).length && !await confirmDialog(t(FINGERPRINT_EDIT_WARNING))) return;
     setEditSaving(true);
     setEditErr(null);
     try {
@@ -3048,7 +3049,7 @@ function App() {
     if (!editId || !editMobile) return;
     const platform = editMobile.platform === "macos" ? "macOS" : "Windows";
     const screenNote = editMobile.screenChanged ? ` Its mobile-sized screen will become ${editMobile.resolution}.` : " Its existing desktop-sized screen will be kept.";
-    if (!confirm(
+    if (!await confirmDialog(
       `Convert this imported mobile persona to a stable ${platform} desktop persona?\n\n` +
       `Cookies, login/session, credentials, proxy, timezone, fingerprint seed, tags and extensions are preserved.${screenNote}\n\n` +
       "The website may treat the first launch as a new desktop device and request verification. Other unsaved edits in this dialog are not included.",
@@ -3074,7 +3075,7 @@ function App() {
     setGroupDefaultExts((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
   const applyGroupExtensionDefault = async () => {
     if (!groupDefaultName) return;
-    if (!confirm(
+    if (!await confirmDialog(
       `Apply this extension default to “${groupDefaultName}”?\n\n` +
       `This replaces extension assignments on ${groupDefaultProfileCount} current profile(s). ` +
       "New and moved profiles inherit this selection. Individual profile edits can differ later. " +
@@ -3129,7 +3130,7 @@ function App() {
     const message = isCloudMode
       ? `Remove extension "${name}" from this device? Cloud assignments remain and will show as not installed here.`
       : `Remove extension "${name}"? It will be unassigned from all profiles.`;
-    if (!confirm(message)) return;
+    if (!await confirmDialog(message)) return;
     setExtErr(null);
     try {
       const r = await removeExtension(id);
@@ -3196,7 +3197,7 @@ function App() {
   const convertSelectedMobile = async () => {
     const ids = [...selected].filter((id) => profiles.find((p) => p.id === id)?.mobilePersona);
     if (!ids.length) return;
-    if (!confirm(
+    if (!await confirmDialog(
       `Convert ${ids.length} selected mobile persona(s) to stable desktop personas?\n\n` +
       "Account data, sessions, proxies, timezones and fingerprint seeds are preserved. Android keeps the Windows desktop family used by older Lumo; iPhone/iPad keeps macOS. A website may request device verification on first launch.",
     )) return;
@@ -3333,7 +3334,7 @@ function App() {
     const prompt = isCloudMode
       ? `Permanently delete folder "${g}"? Only an empty folder can be deleted.`
       : `Delete group "${g}"?${n ? ` Its ${n} profile(s) move to Ungrouped (not deleted).` : ""}`;
-    if (!confirm(prompt)) return;
+    if (!await confirmDialog(prompt)) return;
     setActionErr(null);
     try {
       const r = isCloudMode
@@ -5486,5 +5487,6 @@ const root = createRoot(rootElement);
 root.render(
   <I18nProvider>
     <App />
+    <NotifyHost />
   </I18nProvider>
 );

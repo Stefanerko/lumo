@@ -189,3 +189,30 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 
 .filterbar { flex-wrap: wrap; row-gap: 10px; }
 .filterbar .searchfield { flex: 1 1 260px; min-width: 220px; }
 .status-filters { margin-left: 0; }
+
+/* ---- In-app notifications ---- */
+.lumo-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 40px)); pointer-events: none; }
+.lumo-toast { pointer-events: auto; display: flex; gap: 12px; align-items: flex-start; padding: 14px 14px 14px 16px; border-radius: var(--r-lg); background: var(--raised); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: var(--sh-pop); animation: lumo-toast-in .22s ease-out; border-left-width: 4px; }
+.lumo-toast.success { border-left-color: var(--success); }
+.lumo-toast.error { border-left-color: var(--danger); }
+.lumo-toast.warning { border-left-color: var(--warn); }
+.lumo-toast.info { border-left-color: var(--accent-fill); }
+.lumo-toast-icon { width: 20px; height: 20px; flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lumo-toast.success .lumo-toast-icon { color: var(--success); }
+.lumo-toast.error .lumo-toast-icon { color: var(--danger); }
+.lumo-toast.warning .lumo-toast-icon { color: var(--warn); }
+.lumo-toast.info .lumo-toast-icon { color: var(--accent-fill); }
+.lumo-toast-body { flex: 1; min-width: 0; }
+.lumo-toast-body strong { display: block; font-size: 14px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.lumo-toast-body p { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.lumo-toast-close { background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.lumo-toast-close:hover { color: var(--ink); }
+@keyframes lumo-toast-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.lumo-confirm-backdrop { position: fixed; inset: 0; z-index: 10001; display: grid; place-items: center; background: var(--backdrop, rgba(6,6,8,.66)); backdrop-filter: blur(3px); animation: lumo-fade .15s ease-out; }
+.lumo-confirm { width: min(440px, calc(100vw - 40px)); padding: 24px; border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--sh-modal); animation: lumo-toast-in .2s ease-out; }
+.lumo-confirm p { margin: 0 0 22px; font-size: 14.5px; line-height: 1.55; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.lumo-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.btn.danger-fill { background: var(--danger-fill, var(--danger)); color: #fff; border-color: transparent; }
+.btn.danger-fill:hover { background: var(--danger-fill-hover, var(--danger-hover)); }
+@keyframes lumo-fade { from { opacity: 0; } to { opacity: 1; } }
