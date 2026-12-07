@@ -130,8 +130,8 @@ test("release version and updater trust stay aligned across the desktop bundle",
   expect(tauriConfig.version).toBe(ALIASMODE_VERSION);
   expect(cargoVersion).toBe(ALIASMODE_VERSION);
   expect(lockedVersion).toBe(ALIASMODE_VERSION);
-  expect(tauriConfig.bundle.windows.webviewInstallMode.type).toBe("offlineInstaller");
-  expect(tauriConfig.bundle.windows.nsis.compression).toBe("zlib");
+  expect(tauriConfig.bundle.windows.webviewInstallMode.type).toBe("downloadBootstrapper");
+  expect(tauriConfig.bundle.windows.nsis.compression).toBe("lzma");
   expect(tauriConfig.bundle.windows.nsis.installMode).toBe("currentUser");
   expect(tauriConfig.bundle.windows.nsis.installerIcon).toBe("icons/icon.ico");
   expect(tauriConfig.bundle.createUpdaterArtifacts).toBe(true);
