@@ -1,4 +1,4 @@
-﻿name: Build Windows installer
+name: Build Windows installer
 on:
   workflow_dispatch:
   push:
@@ -26,7 +26,22 @@ jobs:
           "ALIASMODE_FIREFOX_ARCHIVE_SHA256=$h" >> $env:GITHUB_ENV
           "ALIASMODE_FIREFOX_EXECUTABLE_SHA256=4fcd6bb7af22c8a4a236f6858737c68b4b5a35aaba2735b7fdcf3a4b920bc27d" >> $env:GITHUB_ENV
       - run: bun install --frozen-lockfile
-      - run: bun run desktop:build:nsis
+      - name: Build installer (retry, then fallback target)
+        shell: pwsh
+        run: |
+          $ok = $false
+          foreach ($i in 1..3) {
+            bun run desktop:build:nsis
+            if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            Write-Host "Attempt $i failed, retrying..."
+            Start-Sleep -Seconds 15
+          }
+          if (-not $ok) {
+            Write-Host "Falling back to bun-windows-x64 target"
+            $env:LUMO_SIDECAR_TARGET = "bun-windows-x64"
+            bun run desktop:build:nsis
+            if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Lumo-Windows-Installer

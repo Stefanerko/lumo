@@ -137,7 +137,7 @@ async function installFirefoxRuntime(
   };
 }
 
-export const WINDOWS_SIDECAR_TARGET = "bun-windows-x64-baseline";
+export const WINDOWS_SIDECAR_TARGET = process.env.LUMO_SIDECAR_TARGET || "bun-windows-x64-baseline";
 
 /** Bundler flags of the compiled sidecar; a test bundles with them to catch startup hangs. */
 export const SIDECAR_BUILD_FLAGS = [
